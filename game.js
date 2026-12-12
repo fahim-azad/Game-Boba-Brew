@@ -595,7 +595,7 @@ function resizeCanvases() {
 }
 
 function spawnSteamParticle() {
-  if (bgCanvas.width <= 0) return;
+  if (bgCanvas.width <= 0 || window.innerWidth <= 960) return;
   bgParticles.push({
     kind: "steam",
     x: bgCanvas.width - 245 + (Math.random() - 0.5) * 18,
@@ -640,10 +640,12 @@ function spawnCupSplash(color) {
 }
 
 function spawnFloatingScore(x, y, text, color = "#FF6B8B") {
+  const safeX = Math.max(85, Math.min((fxCanvas.width || window.innerWidth) - 85, x));
+  const safeY = Math.max(55, y);
   fxParticles.push({
     kind: "text",
-    x,
-    y,
+    x: safeX,
+    y: safeY,
     vx: 0,
     vy: -55,
     text,
@@ -1421,6 +1423,9 @@ function init() {
   updateHud();
 
   window.addEventListener("resize", resizeCanvases);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", resizeCanvases);
+  }
 
   dom.btnStart.addEventListener("click", startNewGame);
   dom.btnPlayAgain.addEventListener("click", startNewGame);
