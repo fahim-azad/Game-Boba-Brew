@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Boba &amp; Brew: Cozy Café Rush</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Full-viewport FX Canvas for floating score text, hearts & confetti -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- ==================== TOP HUD BAR ==================== -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <div class="brand-pill">
+          <span class="brand-icon" aria-hidden="true">🧋</span>
+          <span id="hud-cafe-name" class="brand-title">Cozy Whiskers &amp; Boba Café</span>
+        </div>
+        <div class="day-pill" id="hud-day">Day 1 / 3</div>
+        <div class="goal-wrap" title="Customers served today">
+          <span class="goal-label" id="hud-goal-text">0 / 3 Served</span>
+          <div class="goal-track">
+            <div class="goal-fill" id="hud-goal-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="score-pill" id="hud-score-pill" title="Cozy Hearts Score">
+          <span class="heart-beat" aria-hidden="true">❤️</span>
+          <span id="hud-score">0</span>
+        </div>
+        <button id="btn-menu" class="hud-btn" type="button" title="Open Recipe Book">
+          <span aria-hidden="true">📖</span>
+          <span>Menu</span>
+        </button>
+        <button id="btn-sound" class="hud-btn hud-btn-icon" type="button" aria-label="Toggle Sound" title="Mute / Unmute Sound">
+          <span id="sound-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== UPPER VIEWPORT: CAFÉ & CUSTOMERS ==================== -->
+    <section class="cafe-upper" aria-label="Café Counter">
+      <!-- Cozy Café Scenery -->
+      <div class="cafe-backdrop">
+        <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+        <!-- Fairy Lights String -->
+        <div class="fairy-lights" aria-hidden="true">
+          <svg class="fairy-wire" viewBox="0 0 1200 70" preserveAspectRatio="none">
+            <path d="M0,12 Q150,55 300,14 T600,16 T900,14 T1200,12" fill="none" stroke="#8D5B4C" stroke-width="2.5" stroke-opacity="0.55" />
+          </svg>
+          <div class="bulbs-row" id="fairy-bulbs"></div>
+        </div>
+
+        <!-- Cozy Café Window & Shelf Decor -->
+        <div class="cafe-decor-left" aria-hidden="true">
+          <div class="cafe-window">
+            <div class="window-sunbeam"></div>
+            <div class="window-pane"></div>
+            <div class="window-pane"></div>
+            <div class="window-sill"></div>
+          </div>
+          <div class="potted-plant plant-left">
+            <svg viewBox="0 0 80 100" class="plant-svg">
+              <path d="M40,68 C22,52 14,32 24,18 C34,26 38,44 40,68 Z" fill="#82C09A" />
+              <path d="M40,68 C58,52 66,32 56,18 C46,26 42,44 40,68 Z" fill="#A8D5BA" />
+              <path d="M40,66 C34,42 36,16 40,8 C44,16 46,42 40,66 Z" fill="#6BB388" />
+              <path d="M22,64 L58,64 L52,94 L28,94 Z" fill="#E69A8D" stroke="#8D5B4C" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="19" y="58" width="42" height="9" rx="4" fill="#F2B5A7" stroke="#8D5B4C" stroke-width="2.5"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="cafe-decor-right" aria-hidden="true">
+          <div class="chalkboard-sign">
+            <span class="chalk-top">★ TODAY'S BREW ★</span>
+            <span class="chalk-sub" id="chalk-special">Fresh Tapioca!</span>
+          </div>
+          <div class="potted-plant plant-right">
+            <svg viewBox="0 0 80 100" class="plant-svg">
+              <circle cx="40" cy="40" r="14" fill="#A8D5BA" stroke="#6B9E7E" stroke-width="2"/>
+              <circle cx="27" cy="48" r="10" fill="#82C09A" stroke="#6B9E7E" stroke-width="2"/>
+              <circle cx="53" cy="48" r="10" fill="#82C09A" stroke="#6B9E7E" stroke-width="2"/>
+              <path d="M24,64 L56,64 L51,94 L29,94 Z" fill="#FFD166" stroke="#8D5B4C" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="20" y="58" width="40" height="9" rx="4" fill="#FFE29A" stroke="#8D5B4C" stroke-width="2.5"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Steaming Espresso Machine / Kettle Silhouette on Back Counter -->
+        <div class="back-counter-props" aria-hidden="true">
+          <div class="mug-prop">
+            <div class="mug-body">☕</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIP Warning Banner (hidden by default) -->
+      <div id="vip-warning-banner" class="vip-warning-banner hidden" role="status">
+        <span>✨ SECRET VIP CUSTOMER ARRIVING! ✨</span>
+      </div>
+
+      <!-- Customer Stage -->
+      <div id="customer-stage" class="customer-stage">
+        <div id="customer-entity" class="customer-entity is-offscreen">
+          <!-- Customer Character Avatar -->
+          <div class="customer-avatar-wrap">
+            <div id="customer-vip-aura" class="vip-aura hidden" aria-hidden="true"></div>
+            <div id="customer-avatar" class="customer-avatar"></div>
+            <div id="customer-emote" class="customer-emote hidden"></div>
+          </div>
+
+          <!-- Order Speech Bubble -->
+          <div id="order-bubble" class="order-bubble">
+            <div class="bubble-header">
+              <span id="order-customer-name" class="customer-tag">Sleepy Cat</span>
+              <span id="order-drink-name" class="drink-title">Matcha Magic</span>
+            </div>
+            <div id="order-ingredients-row" class="order-ingredients-row">
+              <!-- Populated dynamically with Cup + ingredient icons -->
+            </div>
+            <div class="patience-wrap" aria-label="Customer Patience">
+              <span class="patience-icon" aria-hidden="true">⏳</span>
+              <div class="patience-track">
+                <div id="patience-fill" class="patience-fill" style="width: 100%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback Bubble for "Oops! Check the order" -->
+        <div id="oops-toast" class="oops-toast hidden" role="alert">
+          Oops! Check the order 🧋
+        </div>
+      </div>
+
+      <!-- Wooden Counter Ledge -->
+      <div class="cafe-counter-ledge"></div>
+    </section>
+
+    <!-- ==================== LOWER VIEWPORT: BARISTA WORKSTATION ==================== -->
+    <main class="workstation-lower" aria-label="Barista Workstation">
+      <!-- LEFT STATION: Bottom Toppings & Drink Bases -->
+      <section class="station-card station-left" aria-label="Bases and Toppings">
+        <div class="station-group">
+          <h2 class="station-heading">1. Bottom Toppings</h2>
+          <div id="toppings-grid" class="ingredient-grid grid-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+        <div class="station-group">
+          <h2 class="station-heading">2. Drinks &amp; Bases</h2>
+          <div id="bases-grid" class="ingredient-grid grid-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- CENTER STATION: Cup Assembly & Serve / Trash -->
+      <section class="station-card station-center" aria-label="Drink Assembly">
+        <div class="cup-status-bar">
+          <span class="cup-status-label">In Cup:</span>
+          <div id="cup-tags" class="cup-tags">
+            <span class="cup-tag-empty">Empty Cup — Click ingredients!</span>
+          </div>
+        </div>
+
+        <div id="cup-stage" class="cup-stage">
+          <div id="cup-wrapper" class="cup-wrapper">
+            <!-- Animated Drink SVG + Liquid Canvas -->
+            <div class="cup-visual-box">
+              <canvas id="cup-canvas" width="200" height="250" aria-hidden="true"></canvas>
+              <svg id="drink-cup-svg" class="drink-cup-svg" viewBox="0 0 200 250" aria-label="Assembled Boba Drink">
+                <defs>
+                  <clipPath id="cup-inner-clip">
+                    <path d="M52,66 L148,66 L136,214 Q134,224 122,224 L78,224 Q66,224 64,214 Z" />
+                  </clipPath>
+                  <linearGradient id="glass-shine" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+                    <stop offset="25%" stop-color="#FFFFFF" stop-opacity="0.1"/>
+                    <stop offset="85%" stop-color="#FFFFFF" stop-opacity="0.0"/>
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Straw (behind rim, inside cup) -->
+                <g id="cup-layer-straw" class="cup-layer hidden">
+                  <path d="M118,12 L106,82 L117,82 L129,14 Z" fill="#FF8FA3" stroke="#8D5B4C" stroke-width="2.5" stroke-linejoin="round"/>
+                  <path d="M119,20 L127,22 M116,34 L124,36 M113,48 L121,50" stroke="#FFF8F0" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="123" cy="12" r="7" fill="#FFB7C5" stroke="#8D5B4C" stroke-width="2"/>
+                </g>
+
+                <!-- Back Glass Outline -->
+                <path d="M50,64 L150,64 L138,215 Q136,226 122,226 L78,226 Q64,226 62,215 Z" fill="#FFFDF9" fill-opacity="0.65" />
+
+                <!-- Clipped Interior Contents -->
+                <g clip-path="url(#cup-inner-clip)">
+                  <!-- Brown Sugar Drizzle Wall Stripes -->
+                  <g id="cup-layer-brownSugar" class="cup-layer hidden">
+                    <path d="M54,95 Q66,115 58,145 Q72,165 62,200" fill="none" stroke="#7A4428" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+                    <path d="M142,90 Q130,120 140,150 Q126,178 135,208" fill="none" stroke="#7A4428" stroke-width="5.5" stroke-linecap="round" opacity="0.85"/>
+                    <path d="M90,115 Q102,145 94,180" fill="none" stroke="#8D5B4C" stroke-width="4.5" stroke-linecap="round" opacity="0.65"/>
+                    <ellipse cx="100" cy="221" rx="34" ry="7" fill="#6D3B22" opacity="0.8"/>
+                  </g>
+
+                  <!-- Liquid Layer (driven smoothly by JS + Canvas wave) -->
+                  <g id="cup-layer-liquid" class="cup-layer hidden">
+                    <rect id="cup-liquid-rect" x="45" y="92" width="110" height="140" fill="#FFB7C5" />
+                    <path id="cup-liquid-wave" d="M45,92 Q72,86 100,92 T155,92 L155,105 L45,105 Z" fill="#FFC9D4" />
+                  </g>
+
+                  <!-- Tapioca Pearls -->
+                  <g id="cup-layer-pearls" class="cup-layer hidden">
+                    <circle cx="72" cy="212" r="7.5" fill="#3B231A"/><circle cx="70" cy="210" r="2" fill="#7D5A4F"/>
+                    <circle cx="88" cy="215" r="7.5" fill="#2E1A12"/><circle cx="86" cy="213" r="2" fill="#7D5A4F"/>
+                    <circle cx="104" cy="212" r="7.5" fill="#3B231A"/><circle cx="102" cy="210" r="2" fill="#7D5A4F"/>
+                    <circle cx="120" cy="214" r="7.5" fill="#2E1A12"/><circle cx="118" cy="212" r="2" fill="#7D5A4F"/>
+                    <circle cx="80" cy="199" r="7" fill="#3B231A"/><circle cx="78" cy="197" r="2" fill="#7D5A4F"/>
+                    <circle cx="97" cy="200" r="7" fill="#2E1A12"/><circle cx="95" cy="198" r="2" fill="#7D5A4F"/>
+                    <circle cx="114" cy="200" r="7" fill="#3B231A"/><circle cx="112" cy="198" r="2" fill="#7D5A4F"/>
+                    <circle cx="129" cy="205" r="6.5" fill="#2E1A12"/>
+                    <circle cx="67" cy="202" r="6.5" fill="#2E1A12"/>
+                  </g>
+
+                  <!-- Popping Boba -->
+                  <g id="cup-layer-poppingBoba" class="cup-layer hidden">
+                    <circle cx="74" cy="208" r="7" fill="#FF758F"/><circle cx="72" cy="206" r="2.2" fill="#FFE5EC"/>
+                    <circle cx="91" cy="213" r="7" fill="#FFB703"/><circle cx="89" cy="211" r="2.2" fill="#FFF3B0"/>
+                    <circle cx="109" cy="210" r="7" fill="#FF758F"/><circle cx="107" cy="208" r="2.2" fill="#FFE5EC"/>
+                    <circle cx="126" cy="212" r="6.5" fill="#FB8500"/><circle cx="124" cy="210" r="2" fill="#FFE8CC"/>
+                    <circle cx="83" cy="195" r="6.5" fill="#FFB703"/><circle cx="81" cy="193" r="2" fill="#FFF3B0"/>
+                    <circle cx="101" cy="196" r="6.5" fill="#FF758F"/><circle cx="99" cy="194" r="2" fill="#FFE5EC"/>
+                    <circle cx="118" cy="197" r="6.5" fill="#FB8500"/><circle cx="116" cy="195" r="2" fill="#FFE8CC"/>
+                  </g>
+
+                  <!-- Ice Cubes -->
+                  <g id="cup-layer-ice" class="cup-layer hidden">
+                    <g transform="translate(66, 94) rotate(-14)">
+                      <rect width="24" height="22" rx="5" fill="#E3F6FF" fill-opacity="0.78" stroke="#FFFFFF" stroke-width="2"/>
+                    </g>
+                    <g transform="translate(98, 90) rotate(12)">
+                      <rect width="25" height="23" rx="5" fill="#D5F1FF" fill-opacity="0.78" stroke="#FFFFFF" stroke-width="2"/>
+                    </g>
+                    <g transform="translate(81, 114) rotate(6)">
+                      <rect width="23" height="21" rx="5" fill="#E3F6FF" fill-opacity="0.72" stroke="#FFFFFF" stroke-width="2"/>
+                    </g>
+                    <g transform="translate(115, 112) rotate(-18)">
+                      <rect width="22" height="20" rx="5" fill="#D5F1FF" fill-opacity="0.72" stroke="#FFFFFF" stroke-width="2"/>
+                    </g>
+                  </g>
+                </g>
+
+                <!-- Glass Highlight & Cute Kawaii Face on Cup -->
+                <path d="M50,64 L150,64 L138,215 Q136,226 122,226 L78,226 Q64,226 62,215 Z" fill="url(#glass-shine)" stroke="#8D5B4C" stroke-width="3.5" stroke-linejoin="round"/>
+                <!-- Cup Rim -->
+                <rect x="44" y="56" width="112" height="12" rx="6" fill="#FFF8F0" stroke="#8D5B4C" stroke-width="3"/>
+
+                <!-- Whipped Cream Top -->
+                <g id="cup-layer-whippedCream" class="cup-layer hidden">
+                  <path d="M52,60 C52,44 68,40 74,44 C76,30 92,24 100,20 C112,26 124,32 126,44 C134,40 148,46 148,60 Z" fill="#FFFDF9" stroke="#8D5B4C" stroke-width="2.5" stroke-linejoin="round"/>
+                  <path d="M68,48 Q100,56 132,48" fill="none" stroke="#F0E2D3" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M78,36 Q100,42 120,36" fill="none" stroke="#F0E2D3" stroke-width="2" stroke-linecap="round"/>
+                </g>
+
+                <!-- Cookie Crumble Topping -->
+                <g id="cup-layer-cookieCrumble" class="cup-layer hidden">
+                  <circle cx="76" cy="54" r="3.5" fill="#6F4332"/>
+                  <circle cx="92" cy="48" r="4" fill="#8D5B4C"/>
+                  <circle cx="108" cy="50" r="3.5" fill="#593224"/>
+                  <circle cx="122" cy="55" r="3.5" fill="#6F4332"/>
+                  <circle cx="86" cy="58" r="2.8" fill="#593224"/>
+                  <circle cx="101" cy="56" r="3" fill="#6F4332"/>
+                  <circle cx="115" cy="43" r="2.8" fill="#8D5B4C"/>
+                  <rect x="94" y="34" width="12" height="8" rx="2" transform="rotate(-15 100 38)" fill="#6F4332" stroke="#4A2B1F" stroke-width="1.2"/>
+                </g>
+
+                <!-- Kawaii Cup Sticker Face -->
+                <g class="cup-face" pointer-events="none">
+                  <circle cx="84" cy="156" r="3.2" fill="#5C3A2E"/>
+                  <circle cx="116" cy="156" r="3.2" fill="#5C3A2E"/>
+                  <ellipse cx="77" cy="162" rx="4.5" ry="2.5" fill="#FF9AA2" opacity="0.7"/>
+                  <ellipse cx="123" cy="162" rx="4.5" ry="2.5" fill="#FF9AA2" opacity="0.7"/>
+                  <path d="M95,160 Q100,166 105,160" fill="none" stroke="#5C3A2E" stroke-width="2.4" stroke-linecap="round"/>
+                </g>
+              </svg>
+            </div>
+            <!-- Wooden Coaster -->
+            <div class="wooden-coaster" aria-hidden="true"></div>
+          </div>
+        </div>
+
+        <div class="action-buttons">
+          <button id="btn-trash" class="action-btn btn-trash" type="button">
+            <span aria-hidden="true">🗑️</span>
+            <span>Trash / Reset</span>
+          </button>
+          <button id="btn-serve" class="action-btn btn-serve" type="button">
+            <span aria-hidden="true">🛎️</span>
+            <span>Serve Order</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- RIGHT STATION: Finishing Touches -->
+      <section class="station-card station-right" aria-label="Finishing Touches">
+        <div class="station-group">
+          <h2 class="station-heading">3. Finishing Touches</h2>
+          <div id="finishes-grid" class="ingredient-grid grid-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+        <div class="barista-tip-box">
+          <span class="tip-badge">Cozy Tip ✨</span>
+          <p>Order doesn't matter—just match all requested ingredients in the cup!</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== TITLE SCREEN OVERLAY ==================== -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="title-card">
+      <div class="storefront-awning" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="floating-bobas" aria-hidden="true">
+        <span class="float-boba b1">🧋</span>
+        <span class="float-boba b2">🍓</span>
+        <span class="float-boba b3">🍵</span>
+        <span class="float-boba b4">✨</span>
+      </div>
+      <div class="title-content">
+        <p class="welcome-tag" id="title-welcome-player">Welcome, My Love!</p>
+        <h1 id="title-cafe-name" class="cafe-main-title">Cozy Whiskers &amp; Boba Café</h1>
+        <p class="cafe-subtitle">Boba &amp; Brew: Cozy Café Rush</p>
+
+        <div class="how-to-play">
+          <div class="htp-step">
+            <div class="htp-icon">💬</div>
+            <div class="htp-text"><strong>1. Check Order</strong><span>See the customer's icons</span></div>
+          </div>
+          <div class="htp-step">
+            <div class="htp-icon">🧋</div>
+            <div class="htp-text"><strong>2. Mix &amp; Top</strong><span>Click toppings, base &amp; finishes</span></div>
+          </div>
+          <div class="htp-step">
+            <div class="htp-icon">🛎️</div>
+            <div class="htp-text"><strong>3. Serve Fast</strong><span>Earn hearts &amp; meet our VIP!</span></div>
+          </div>
+        </div>
+
+        <button id="btn-start" class="start-btn" type="button">
+          <span>Open Café</span>
+          <span aria-hidden="true">☕✨</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DAY / UNLOCK BANNER OVERLAY ==================== -->
+  <div id="day-banner-overlay" class="overlay-backdrop hidden">
+    <div class="day-modal-card">
+      <div id="day-modal-badge" class="day-modal-badge">DAY 2</div>
+      <h2 id="day-modal-title" class="day-modal-title">Morning Rush Begins!</h2>
+      <p id="day-modal-desc" class="day-modal-desc">New signature drink unlocked!</p>
+      <div id="day-modal-unlock" class="unlock-preview hidden"></div>
+      <button id="btn-day-continue" class="start-btn" type="button">Let's Brew! 🧋</button>
+    </div>
+  </div>
+
+  <!-- ==================== MENU / RECIPE BOOK MODAL ==================== -->
+  <div id="menu-modal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="menu-modal-title">
+    <div class="menu-card">
+      <div class="menu-header">
+        <h2 id="menu-modal-title">📖 Café Menu &amp; Recipe Guide</h2>
+        <button id="btn-close-menu" class="close-modal-btn" type="button" aria-label="Close Menu">✕</button>
+      </div>
+      <div id="menu-body" class="menu-body">
+        <!-- Populated dynamically from GAME_CONFIG -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VICTORY / VIP ENDING OVERLAY ==================== -->
+  <div id="victory-overlay" class="overlay-backdrop hidden">
+    <div class="victory-card">
+      <div class="victory-stars" id="victory-stars" aria-label="Star Rating">⭐⭐⭐</div>
+      <h2 class="victory-title">Shift Complete!</h2>
+      <p class="victory-score-line">Total Cozy Score: <strong id="victory-score">0</strong> ❤️</p>
+
+      <div class="love-letter-card">
+        <div class="letter-seal" aria-hidden="true">💌</div>
+        <div class="letter-header">
+          <span>VIP Treat Voucher</span>
+          <span id="letter-to-player">For: My Love</span>
+        </div>
+        <p id="letter-secret-message" class="letter-body"></p>
+        <div class="letter-footer" id="letter-from-cafe">— Cozy Whiskers &amp; Boba Café</div>
+      </div>
+
+      <button id="btn-play-again" class="start-btn" type="button">Play Again 🧋❤️</button>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
